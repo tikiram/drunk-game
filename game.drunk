@@ -1,0 +1,1975 @@
+// optimizacion: ver si puedo pasar al stack los chars directamente mov bx, 'a'
+// contraseña tiene que ser numerica de longitud 4
+
+set Cuadro{
+    int visible;
+    int ancho;
+    int alto;
+    int x;
+    int y;
+}
+set Direccion {
+    int i;
+    int j;
+}
+set ChoqueRespuesta {
+    int choco;
+}
+set NivelRespuesta {
+    int nivel;
+    int exito;     // se setea en el nivel
+    int punteo;    // se setea en el nivel
+    int runGame;   // se setea en el nivel
+    int esferasVisibles; // se setea en el nivel
+    int sleep;
+
+    int hora;
+    int minuto;
+    int segundo;
+
+    int totalSegundos;
+}
+
+set StringRespuesta {
+    int iguales;
+}
+set Meta {
+    int cantidadUsuarios;
+    int cantidadTop;
+    int cantidadTopTiempo;
+}
+
+
+fun pedirTecla(){
+    int key;
+    key = _waitKey_;
+    println(key);
+}
+
+fun main(){
+
+    iniciar();
+}
+
+
+
+fun iniciar(){
+    int key;
+    key = 0;
+    // [37]int mensaje;
+    // fill mensaje "Presione una tecla para continuar..."
+
+    // los siguientes datos se deben de llenar por medio del archivo
+    Meta meta;
+    meta.cantidadUsuarios = 0;
+    meta.cantidadTop = 0; //
+    meta.cantidadTopTiempo = 0;
+    [390]int usuarios; // guardara los usernames y passwords. (8+5=13)(30) = 390
+    [30]int topPuntos; // guardara el top 10 de puntos [id, nivel, puntos] . (1+1+1=3)(10) = 30
+    [30]int topTiempos; // guardara el top 10 de tiempos [id, nivel, tiempos] . (1+1+1=3)(10) = 30
+
+    clearScreen();
+    encabezado(0);
+
+    while ( key != '3'){
+        // clearScreen();
+        // encabezado();
+        printLine();
+        opciones();
+        key = _waitKey_;
+
+        if (key == '1'){
+            opcionIngresar(meta, usuarios, topPuntos, topTiempos);
+            // logln(mensaje);
+            // key = _waitKey_;
+        }
+        else {
+            if (key == '2'){
+                opcionRegistrar(meta, usuarios);
+                // logln(mensaje);
+                // key = _waitKey_;
+            }
+        }
+    }
+}
+
+fun opcionIngresar(Meta meta, [390]int usuarios, [30]int topPuntos, [30]int topTiempos){
+    int c;
+    int salir;
+    salir = 0;
+    [35]int mensaje;
+    StringRespuesta respuesta;
+    respuesta.iguales = 0;
+    [8]int otroUsername; 
+    [5]int otroPassword;
+
+    [8]int username; 
+    [5]int password;
+    pedirUsername(username);
+    pedirPassword(password);
+
+    int key;
+    key = 0;
+
+    // primero se verifica si es admin
+    fill mensaje "adminAP"
+
+    strcmp(username, mensaje, respuesta);
+    if (respuesta.iguales){
+
+        fill mensaje "1234"
+        strcmp(password, mensaje, respuesta);
+        if (respuesta.iguales){
+            fill mensaje "Eres un admin!"
+            logln(mensaje);
+
+            while ( key != '3'){
+                // clearScreen();
+                // encabezado();
+                printLine();
+                opcionesAdmin();
+                key = _waitKey_;
+
+                if (key == '1'){
+                    // mostrar Top 10
+                    mostrarTopPuntos(meta, usuarios, topPuntos);
+                }
+                else {
+                    if (key == '2'){
+                        mostrarTopTiempos(meta, usuarios, topTiempos);
+                    }
+                }
+            }
+
+        }
+        else {
+            fill mensaje "Password admin incorrecto"
+            logln(mensaje);
+        }
+    }
+    else {
+
+        for (c = 0; (c < meta.cantidadUsuarios)*(salir != 1); c = c + 1){
+            obtenerUsuario(usuarios, c, otroUsername, otroPassword);
+            // busco si el usuario existe
+            strcmp(username, otroUsername, respuesta);
+            salir = respuesta.iguales;
+        }
+
+        if (respuesta.iguales){
+
+            strcmp(password, otroPassword, respuesta);
+            if (respuesta.iguales){
+                // el id del usuario esta en 'c' - 1
+                juego(meta, topPuntos, topTiempos, c - 1);
+
+            }
+            else {
+                fill mensaje "Password incorrecto"
+                logln(mensaje);
+            }
+        }
+        else {
+            fill mensaje "Usuario no existe"
+            logln(mensaje);
+        }
+
+    }
+
+}
+
+fun mostrarTopPuntos(Meta meta, [390]int usuarios, [30]int topPuntos){
+    int c;
+    int offset;
+    int size;
+    size = 3;
+    int userId;
+
+    [8]int username;
+    [5]int password;
+
+    [57]int mensaje;
+
+    int fileHandler;
+
+
+
+    fill mensaje "puntos.rep"
+    stringToAsgard(mensaje); // seteo el nombre del archivo
+    fileHandler = _openFile_; // abro el archivo)
+
+    encabezado(fileHandler);
+
+    fill mensaje "--------------------------------------------------------"
+    logln(mensaje);
+    stringToFileln(mensaje, fileHandler);
+
+    
+    fill mensaje "                  Top 10 Puntos                         "
+    logln(mensaje);
+    stringToFileln(mensaje, fileHandler);
+
+
+    for (c = 0; c < meta.cantidadTop; c = c + 1){
+
+        offset = c * size;
+        userId = topPuntos[offset + 0];
+
+        obtenerUsuario(usuarios, userId, username, password);
+
+
+        printNumber(c + 1);
+        numberToFile(c + 1, fileHandler);
+
+        printChar(9);
+        charToFile(9, fileHandler);
+
+        log(username);
+        stringToFile(username, fileHandler);
+
+        printChar(9);
+        charToFile(9, fileHandler);
+
+        printChar(9);
+        charToFile(9, fileHandler);
+        printChar(9);
+        charToFile(9, fileHandler);
+
+        printNumber(topPuntos[offset + 1]);
+        numberToFile(topPuntos[offset + 1], fileHandler);
+
+        printChar(9);
+        charToFile(9, fileHandler);
+        printChar(9);
+        charToFile(9, fileHandler);
+
+        printNumber(topPuntos[offset + 2]);
+        numberToFile(topPuntos[offset + 2], fileHandler);
+
+        printLine();
+        lineToFile(fileHandler);
+        
+    }
+
+
+    if (fileHandler){
+        closeFile(fileHandler);
+    }
+
+}
+
+fun numberToFile(int number, int fileHandler){
+    [7]int string; // aqui guardo los numeros
+    number2String(string, number);
+    stringToFile(string, fileHandler);   
+}
+
+fun stringToFileln([1]int mensaje, int fileHandler){
+    stringToFile(mensaje, fileHandler);
+    lineToFile(fileHandler);
+}
+
+fun lineToFile(int fileHandler){
+    [3]int linea;
+    linea[0] = 10;
+    linea[1] = 13;
+    linea[2] = 0;
+    stringToFile(linea, fileHandler);
+}
+fun charToFile(int charr, int fileHandler){
+    [2]int linea;
+    linea[0] = charr;
+    linea[1] = 0;
+    stringToFile(linea, fileHandler);
+}
+
+fun stringToFile([1]int mensaje, int fileHandler){
+    int c;
+    c = 0; // cantidad de caracteres
+    while (mensaje[c]){
+        c = c + 1;
+    }
+    stringToAsgard(mensaje);
+    if (fileHandler){
+        asgardToFile(fileHandler, c);
+    }
+}
+
+
+fun mostrarTopTiempos(Meta meta, [390]int usuarios, [30]int topPuntos){
+    int c;
+    int offset;
+    int size;
+    size = 3;
+    int userId;
+
+    [8]int username;
+    [5]int password;
+
+    [57]int mensaje;
+
+    int fileHandler;
+
+
+
+    fill mensaje "tiempo.rep"
+    stringToAsgard(mensaje); // seteo el nombre del archivo
+    fileHandler = _openFile_; // abro el archivo)
+
+    encabezado(fileHandler);
+
+    fill mensaje "--------------------------------------------------------"
+    logln(mensaje);
+    stringToFileln(mensaje, fileHandler);
+
+    
+    fill mensaje "                  Top 10 Tiempos                        "
+    logln(mensaje);
+    stringToFileln(mensaje, fileHandler);
+
+
+    for (c = 0; c < meta.cantidadTopTiempo; c = c + 1){
+
+        offset = c * size;
+        userId = topPuntos[offset + 0];
+
+        obtenerUsuario(usuarios, userId, username, password);
+
+
+        printNumber(c + 1);
+        numberToFile(c + 1, fileHandler);
+
+        printChar(9);
+        charToFile(9, fileHandler);
+
+        log(username);
+        stringToFile(username, fileHandler);
+
+        printChar(9);
+        charToFile(9, fileHandler);
+
+        printChar(9);
+        charToFile(9, fileHandler);
+        printChar(9);
+        charToFile(9, fileHandler);
+
+        printNumber(topPuntos[offset + 1]);
+        numberToFile(topPuntos[offset + 1], fileHandler);
+
+        printChar(9);
+        charToFile(9, fileHandler);
+        printChar(9);
+        charToFile(9, fileHandler);
+
+        printNumber(topPuntos[offset + 2]);
+        numberToFile(topPuntos[offset + 2], fileHandler);
+        printChar('s');
+        charToFile('s', fileHandler);
+
+        printLine();
+        lineToFile(fileHandler);
+        
+    }
+
+
+    if (fileHandler){
+        closeFile(fileHandler);
+    }
+}
+
+
+
+
+fun opcionRegistrar(Meta meta, [390]int usuarios){
+
+    int c;
+    int salir;
+    salir = 0;
+
+    [35]int mensaje;
+
+    StringRespuesta respuesta;
+    respuesta.iguales = 0;
+
+    [8]int otroUsername; 
+    [5]int otroPassword;
+
+    [8]int username; 
+    [5]int password;
+
+
+    pedirUsername(username);
+    pedirPassword(password);
+
+
+    for (c = 0; (c < meta.cantidadUsuarios)*(salir != 1); c = c + 1){
+        obtenerUsuario(usuarios, c, otroUsername, otroPassword);
+        
+        // busco si el usuario ya fue registrado previamente
+        strcmp(username, otroUsername, respuesta);
+        salir = respuesta.iguales;
+    }
+
+    if (respuesta.iguales){
+        fill mensaje "Usuario ya registrado previamente"
+        logln(mensaje);
+    }
+    else {
+        if (meta.cantidadUsuarios < 30){
+            insertarUsuario(usuarios, meta.cantidadUsuarios, username, password);
+            meta.cantidadUsuarios = meta.cantidadUsuarios + 1;
+
+            fill mensaje "Usuario registrado exitosamente"
+            logln(mensaje);
+        }
+        else {
+            fill mensaje "Memoria llena"
+            logln(mensaje);   
+        }
+    }
+}
+
+
+// comparacion de strings
+fun strcmp([1]int a, [1]int b, StringRespuesta respuesta){
+    // los numeros en los parametros se ignoran
+    // es responsabilidad del usuario terminar sus strings con 0 (cero)
+    int c;
+    int charIgual;
+    c = 0;
+    charIgual = a[c] == b[c];
+
+    while ( a[c] * b[c] * charIgual) {
+        c = c + 1;
+        charIgual = a[c] == b[c];
+    }
+
+    respuesta.iguales = charIgual;
+}
+
+
+fun insertarUsuario([390]int usuarios, int indice, [8]int username, [5]int password){
+    //usuarios tiene un limite de 30 usuarios; indice [0-29]
+    // Esta funcion no valida los limites del array, indices fuera del rango
+    // llena el array con los valores de username y password
+    int sizeUsername;
+    int sizePassword;
+    int size;
+    int offset;
+    int c;
+    sizeUsername = 8;
+    sizePassword = 5;
+    size = sizeUsername + sizePassword; // 13: posiciones ocupadas por usuario
+    offset = size * indice;
+
+
+    // guardo el username
+    for (c = 0; c < sizeUsername ; c = c + 1){
+        usuarios[offset + c] = username[c];
+    }
+
+    // guardo el password
+    for (c = 0; c < sizePassword ; c = c + 1){
+        usuarios[offset + sizeUsername + c] = password[c];
+    }
+}
+
+fun obtenerUsuario([390]int usuarios, int indice, [8]int username, [5]int password){
+    //usuarios tiene un limite de 30 usuarios; indice [0-29]
+    // Esta funcion no valida los limites del array, indices fuera del rango
+    // llena el array usuername y password con los valores del indice
+    int sizeUsername;
+    int sizePassword;
+    int size;
+    int offset;
+    int c;
+    sizeUsername = 8;
+    sizePassword = 5;
+    size = sizeUsername + sizePassword; // 13: posiciones ocupadas por usuario
+    offset = size * indice;
+
+
+    // obtengo el username
+    for (c = 0; c < sizeUsername ; c = c + 1){
+        username[c] = usuarios[offset + c];
+    }
+
+    // obtengo el password
+    for (c = 0; c < sizePassword ; c = c + 1){
+        password[c] = usuarios[offset + sizeUsername + c];
+    }
+}
+
+
+
+fun pedirUsername([8]int username){
+    // tiene que recibir como parametro un array de 8 espacios obligatoriamente
+    // para llenar un usuername de 7 caracteres
+
+    [11]int mensaje;
+    int key;
+    key = 0;
+    int c;
+    c = 0;
+
+    fill mensaje "Username: "
+    log(mensaje);
+
+    while ( (c < 7) * (key != 13) ){ // mientra no se llegue al limite o no se presione enter
+        key = _waitKey_;
+        
+        if (key != 13){
+            username[c] = key;
+            printChar(key);    
+            c = c + 1;
+        }
+    }
+    username[c] = 0; // siempre terminar los strings con 0 (cero)
+    printLine();
+}
+fun pedirPassword([4]int password){
+    // tiene que recibir como parametro un array de 5 espacios obligatoriamente
+    // para llenar un password de 4 caracteres numericos
+
+    [11]int mensaje;
+    int key;
+    key = 0;
+    int c;
+    c = 0;
+
+    fill mensaje "Password: "
+    log(mensaje);
+
+    while ( (c < 4) ){ // mientra no se llegue al limite
+        key = _waitKey_;
+        if ( ('1' <= key) * (key <= '9') ){
+            password[c] = key;
+            printChar('*');    
+            c = c + 1;
+        }
+    }
+    password[c] = 0; // siempre terminar los strings con 0 (cero)
+    printLine();
+}
+
+
+fun encabezado(int fileHandler){
+    [57]int mensaje;
+
+    fill mensaje "//----------------------------------------------------\\"
+    logIfNotFile(mensaje, fileHandler);
+    stringToFileln(mensaje, fileHandler);
+    fill mensaje "|    Universidad de San Carlos de Guatemala            |"
+    logIfNotFile(mensaje, fileHandler);
+    stringToFileln(mensaje, fileHandler);
+    fill mensaje "|    Facultad de Ingenieria                            |"
+    logIfNotFile(mensaje, fileHandler);
+    stringToFileln(mensaje, fileHandler);
+    fill mensaje "|    Arquitectura de Computadores y Ensambladores 1    |"
+    logIfNotFile(mensaje, fileHandler);
+    stringToFileln(mensaje, fileHandler);
+    fill mensaje "|    Segundo Semestre 2017                             |"
+    logIfNotFile(mensaje, fileHandler);
+    stringToFileln(mensaje, fileHandler);
+    fill mensaje "|    Seccion A                                         |"
+    logIfNotFile(mensaje, fileHandler);
+    stringToFileln(mensaje, fileHandler);
+    fill mensaje "|    Proyecto 2                                        |"
+    logIfNotFile(mensaje, fileHandler);
+    stringToFileln(mensaje, fileHandler);
+    fill mensaje "|               Tikiram Samaneb Ruiz Manuel            |"
+    logIfNotFile(mensaje, fileHandler);
+    stringToFileln(mensaje, fileHandler);
+    fill mensaje "|                       201020214                      |"
+    logIfNotFile(mensaje, fileHandler);
+    stringToFileln(mensaje, fileHandler);
+    fill mensaje "\\----------------------------------------------------//"
+    logIfNotFile(mensaje, fileHandler);
+    stringToFileln(mensaje, fileHandler);
+}
+fun logIfNotFile([57]int mensaje, int fileHandler){
+    if (fileHandler == 0){
+        logln(mensaje);
+    }
+}
+
+
+fun opciones(){
+   [57]int mensaje;
+
+    fill mensaje "//----------------------------------------------------\\"
+    logln(mensaje);
+    fill mensaje "|    1.- Ingresar                                      |"
+    logln(mensaje);
+    fill mensaje "|    2.- Registrar                                     |"
+    logln(mensaje);
+    fill mensaje "|    3.- Salir                                         |"
+    logln(mensaje);
+    fill mensaje "\\----------------------------------------------------//"
+    logln(mensaje);
+}
+
+fun opcionesAdmin(){
+   [57]int mensaje;
+
+    fill mensaje "//----------------------------------------------------\\"
+    logln(mensaje);
+    fill mensaje "|    1.- Top 10 Puntos                                 |"
+    logln(mensaje);
+    fill mensaje "|    2.- Top 10 Tiempo                                 |"
+    logln(mensaje);
+    fill mensaje "|    3.- Salir y regresar al menu principal            |"
+    logln(mensaje);
+    fill mensaje "\\----------------------------------------------------//"
+    logln(mensaje);
+}
+
+
+
+
+
+fun juego(Meta meta, [30]int topPuntos, [30]int topTiempos, int userId){
+    videoMode();
+
+    int c;
+    int offset;
+    int fhora;
+    int fminuto;
+    int fsegundo;
+    int horaDiff;
+    int tiempo1;
+    int tiempo2;
+    int segundos;
+
+    [50]int mensaje;
+    int gano;
+    gano = 0;
+
+    NivelRespuesta nivelRespuesta;    
+    nivelRespuesta.nivel = 0;
+
+    nivelRespuesta.exito = 1; // solo para iniciar bucle
+
+    while (nivelRespuesta.exito){
+        
+        nivelRespuesta.sleep = 3000 - nivelRespuesta.nivel * 1000;
+        nivelRespuesta.nivel = nivelRespuesta.nivel + 1;
+        
+
+        nivel01(nivelRespuesta, userId);
+
+        guardarPunteo2(meta, topPuntos, userId, nivelRespuesta);
+
+        nivelRespuesta.punteo = nivelRespuesta.totalSegundos;
+        guardarTiempo(meta, topTiempos, userId, nivelRespuesta);
+
+
+        if (nivelRespuesta.nivel == 3){
+            gano = 1;
+            nivelRespuesta.exito = 0;
+        }
+    }
+
+    // `mov ah,10h
+    // `int 16h
+    textMode();
+
+    if (gano){
+        fill mensaje "Gano!!!"
+        logln(mensaje);
+    }
+}
+
+
+fun guardarPunteo2(Meta meta, [30]int topPuntos, int userId, NivelRespuesta nivelRespuesta){
+    // limite 10
+    // [id, nivel, puntos]
+    int c;
+    int p;
+    int salir;
+    salir = 0;
+    int encontrado;
+    encontrado = 0; // indice donde se guardara
+
+    [30]int copia;
+    int d;
+    d = 0;
+
+    int size;
+    size = 3;
+    
+    int offset;
+    int coffset;
+
+    int LIMITE;
+    LIMITE = 10;
+
+
+    if (meta.cantidadTop) {
+        
+        for (c = 0; c < meta.cantidadTop; c = c + 1){
+            offset = d * size;
+            coffset = c * size;
+            
+            p = topPuntos[coffset + 2]; // puntos
+
+            if ( (nivelRespuesta.punteo > p) * (encontrado == 0)  ){
+                copia[offset + 0] = userId;
+                copia[offset + 1] = nivelRespuesta.nivel;
+                copia[offset + 2] = nivelRespuesta.punteo;
+                d = d + 1;
+                offset = d * size;
+                encontrado = 1;
+            }
+
+            if (d < LIMITE) {
+                copia[offset + 0] = topPuntos[coffset + 0];
+                copia[offset + 1] = topPuntos[coffset + 1];
+                copia[offset + 2] = topPuntos[coffset + 2];            
+            }
+
+            d = d + 1;
+        }
+
+
+        if (encontrado) {
+            if (meta.cantidadTop < LIMITE) {
+                meta.cantidadTop = meta.cantidadTop + 1;
+            }
+        }
+        else {
+            if (meta.cantidadTop < LIMITE) {
+
+                offset = meta.cantidadTop * size;
+                copia[offset + 0] = userId;
+                copia[offset + 1] = nivelRespuesta.nivel;
+                copia[offset + 2] = nivelRespuesta.punteo;
+
+                meta.cantidadTop = meta.cantidadTop + 1;
+            }
+        }
+
+
+        // copio copia a original
+        for (c = 0; c < meta.cantidadTop; c = c + 1){
+            offset = c * size;
+            topPuntos[offset + 0] = copia[offset + 0];
+            topPuntos[offset + 1] = copia[offset + 1];
+            topPuntos[offset + 2] = copia[offset + 2];
+        }
+    }
+    else {
+        topPuntos[0] = userId;
+        topPuntos[1] = nivelRespuesta.nivel;
+        topPuntos[2] = nivelRespuesta.punteo;
+        meta.cantidadTop = meta.cantidadTop + 1;
+    }
+
+}
+
+
+fun guardarTiempo(Meta meta, [30]int topPuntos, int userId, NivelRespuesta nivelRespuesta){
+    // limite 10
+    // [id, nivel, puntos]
+    int c;
+    int p;
+    int salir;
+    salir = 0;
+    int encontrado;
+    encontrado = 0; // indice donde se guardara
+
+    [30]int copia;
+    int d;
+    d = 0;
+
+    int size;
+    size = 3;
+    
+    int offset;
+    int coffset;
+
+    int LIMITE;
+    LIMITE = 10;
+
+
+    if (meta.cantidadTopTiempo) {
+        
+        for (c = 0; c < meta.cantidadTopTiempo; c = c + 1){
+            offset = d * size;
+            coffset = c * size;
+            
+            p = topPuntos[coffset + 2]; // puntos
+
+            if ( (nivelRespuesta.punteo > p) * (encontrado == 0)  ){
+                copia[offset + 0] = userId;
+                copia[offset + 1] = nivelRespuesta.nivel;
+                copia[offset + 2] = nivelRespuesta.punteo;
+                d = d + 1;
+                offset = d * size;
+                encontrado = 1;
+            }
+
+            if (d < LIMITE) {
+                copia[offset + 0] = topPuntos[coffset + 0];
+                copia[offset + 1] = topPuntos[coffset + 1];
+                copia[offset + 2] = topPuntos[coffset + 2];            
+            }
+
+            d = d + 1;
+        }
+
+
+        if (encontrado) {
+            if (meta.cantidadTopTiempo < LIMITE) {
+                meta.cantidadTopTiempo = meta.cantidadTopTiempo + 1;
+            }
+        }
+        else {
+            if (meta.cantidadTopTiempo < LIMITE) {
+
+                offset = meta.cantidadTopTiempo * size;
+                copia[offset + 0] = userId;
+                copia[offset + 1] = nivelRespuesta.nivel;
+                copia[offset + 2] = nivelRespuesta.punteo;
+
+                meta.cantidadTopTiempo = meta.cantidadTopTiempo + 1;
+            }
+        }
+
+
+        // copio copia a original
+        for (c = 0; c < meta.cantidadTopTiempo; c = c + 1){
+            offset = c * size;
+            topPuntos[offset + 0] = copia[offset + 0];
+            topPuntos[offset + 1] = copia[offset + 1];
+            topPuntos[offset + 2] = copia[offset + 2];
+        }
+    }
+    else {
+        topPuntos[0] = userId;
+        topPuntos[1] = nivelRespuesta.nivel;
+        topPuntos[2] = nivelRespuesta.punteo;
+        meta.cantidadTopTiempo = meta.cantidadTopTiempo + 1;
+    }
+
+}
+
+
+
+
+
+fun nivel01(NivelRespuesta nivelRespuesta, int userId){
+    
+    [3]Cuadro esferas;
+    [3]Direccion direcciones;
+
+    [4]Cuadro paredes;
+    [60]Cuadro bloques;
+    
+    Cuadro jugador;
+
+    int KEY_SPACE;
+    int KEY_ESC;
+    KEY_SPACE = 14624;
+    KEY_ESC = 283;
+    int MODO_JUEGO;
+    int MODO_PAUSA;
+    int MODO_ESPERA;
+    MODO_ESPERA = 0;
+    MODO_PAUSA = 1;
+    MODO_JUEGO = 2;
+
+    int modoActual;
+    int velocidadJugador;
+
+    modoActual = MODO_ESPERA;
+
+    velocidadJugador = 10;
+
+    int key;
+
+    nivelRespuesta.runGame = 1;
+    nivelRespuesta.exito = 0;
+    nivelRespuesta.punteo = 0;
+    nivelRespuesta.esferasVisibles = 1;
+
+    int c;
+
+    configurarPintarParedes(paredes);
+    configurarBloques(bloques);
+    configurarEsferasDir(esferas, direcciones);
+    configurarJugador(jugador);
+
+    pintarBloquesNivel(bloques, nivelRespuesta.nivel);
+    pintarEsfera(esferas, 1);
+    pintarJugador(jugador);
+
+    show('N', 100, 2);
+    show(nivelRespuesta.nivel + '0', 106, 2);
+    
+    paintSquare(150, 2, 18, 8, 0);
+    showNumber(nivelRespuesta.punteo, 150, 2);
+
+    showNumber(userId, 50, 2);
+
+    // 
+    //showNumber(segundos, 250, 2);
+    paintSquare(250, 2, 18, 8, 0);
+
+    int fhora;
+    int fminuto;
+    int fsegundo;
+    int horaDiff;
+    int tiempo1;
+    int tiempo2;
+    int segundos;
+
+    int rhora;
+    int rminuto;
+    int rsegundo;
+    int remanente;
+    remanente = 0;
+
+
+    while (nivelRespuesta.runGame){
+
+        // escucho el teclado
+        key = _key_;
+
+        if (modoActual == MODO_JUEGO){
+
+            fhora = _hour_;
+            fminuto = _minute_;
+            fsegundo = _second_;
+            horaDiff = fhora - nivelRespuesta.hora;
+            tiempo1 = nivelRespuesta.minuto * 60 + nivelRespuesta.segundo;
+            tiempo2 = horaDiff * 60 * 60 + fminuto * 60 + fsegundo;
+            nivelRespuesta.totalSegundos = tiempo2 - tiempo1 - remanente;
+
+            showNumber(nivelRespuesta.totalSegundos, 250, 2);
+
+            //..
+            for (c = 0; c < 3; c = c + 1){
+                if (esferas[c].visible) {
+                    choqueEsfera(esferas, esferas[c], direcciones[c], bloques, paredes, jugador, nivelRespuesta);
+                }
+            }
+            //..
+
+            if (key == 19200){
+                // izquierda
+                if (jugador.x > 15){
+                    paintSquare(jugador.x + jugador.ancho - velocidadJugador, jugador.y, velocidadJugador, 10, 0);
+                    jugador.x = jugador.x - velocidadJugador;
+                    pintarJugador(jugador);
+                }
+            }
+            else {
+                if (key == 19712){
+                    // derecha
+                    if (jugador.x + jugador.ancho < 310){
+                        paintSquare(jugador.x, jugador.y, velocidadJugador, 10, 0);
+                        jugador.x = jugador.x + velocidadJugador;
+                        pintarJugador(jugador);
+                    }
+                }
+                else {
+                    if (key == KEY_ESC){
+                        modoActual = MODO_PAUSA;
+
+                        // captura la hora de pausa
+                        rhora = _hour_;
+                        rminuto = _minute_;
+                        rsegundo = _second_;
+                    }
+                }
+            }
+
+            if (nivelRespuesta.exito){
+                // se limpian las esferas y el jugador
+                for (c = 0; c < 3; c = c + 1){
+                    pintarCuadro(esferas[c], 0);
+                }
+                pintarCuadro(jugador, 0);
+            }
+
+        }
+        else {
+            if (modoActual == MODO_PAUSA){
+                if (key == KEY_ESC){
+                    modoActual = MODO_JUEGO;
+
+                    fhora = _hour_;
+                    fminuto = _minute_;
+                    fsegundo = _second_;
+                    horaDiff = fhora - rhora;
+                    tiempo1 = rminuto * 60 + rsegundo;
+                    tiempo2 = horaDiff * 60 * 60 + fminuto * 60 + fsegundo;
+                    segundos = tiempo2 - tiempo1;
+                    remanente = remanente + segundos; // tiempo no en juego
+
+                }
+                else {
+                    if (key == KEY_SPACE){
+                        nivelRespuesta.runGame = 0;
+                    }
+                }
+            }
+            else {
+                // MODO ESPERA
+                if (key == KEY_SPACE){
+                    modoActual = MODO_JUEGO;
+
+                    nivelRespuesta.hora = _hour_;
+                    nivelRespuesta.minuto = _minute_;
+                    nivelRespuesta.segundo = _second_;
+                }
+            }
+        }
+
+        hope(nivelRespuesta.sleep);
+        // sleep();
+    }
+
+}
+
+fun showNumber(int number, int x, int y){
+    [7]int string;
+    number2String(string, number);
+    showString(string, x, y);
+
+}
+fun showString([1]int string, int x, int y){
+
+    int c;
+    c = 0;
+    while (string[c]){
+        show(string[c], x + c*6, y);
+        c = c + 1;
+    }
+
+}
+
+fun choqueEsfera([3]Cuadro esferas, Cuadro esfera, Direccion direccion, [60]Cuadro bloques, [4]Cuadro paredes, Cuadro jugador, NivelRespuesta nivelRespuesta){
+    int b;
+    ChoqueRespuesta choqueRespuesta;
+
+    [7]int string; // guardo el numero aqui
+
+    int META01;
+    int META02;
+    int META03;
+    int TIEMPOESFERA;
+
+    META01 = 10; // 20, 5
+    META02 = 20; // 40, 10
+    META03 = 30; // 60, 15
+    TIEMPOESFERA = 450;
+
+    // pinto de negro la posicion anterior
+    pintarCuadro(esfera, 0);
+    // actualizo pos
+    esfera.x = esfera.x + direccion.i;
+    esfera.y = esfera.y + direccion.j;
+    // detecto las colisiones con los bloques
+    for (b = 0; b < 60; b = b + 1){
+        if (bloques[b].visible){
+            choqueNormal(esfera, direccion, bloques[b], choqueRespuesta);
+            if (choqueRespuesta.choco){
+                borrarBloque(bloques[b]);
+                
+                nivelRespuesta.punteo = nivelRespuesta.punteo + 1; // subo el nivelRespuesta.punteo
+
+                showNumber(nivelRespuesta.punteo, 150, 2);
+
+                if (nivelRespuesta.nivel == 1){
+                    if (nivelRespuesta.punteo == META01){
+                        nivelRespuesta.exito = 1;
+                        nivelRespuesta.runGame = 0;
+                    }
+                }
+                else {
+                    if (nivelRespuesta.nivel == 2){
+
+                        if (nivelRespuesta.punteo == META01){
+                            pintarEsfera(esferas, 2);
+                            nivelRespuesta.sleep = nivelRespuesta.sleep - TIEMPOESFERA;
+                            nivelRespuesta.esferasVisibles = nivelRespuesta.esferasVisibles + 1;
+                        }
+                        else {
+                            if (nivelRespuesta.punteo == META02){
+                                nivelRespuesta.exito = 1;
+                                nivelRespuesta.runGame = 0;
+                            }
+                        }
+                    }
+                    else {
+                        if (nivelRespuesta.nivel == 3){
+                            if (nivelRespuesta.punteo == META01){
+                                pintarEsfera(esferas, 2);
+                                nivelRespuesta.sleep = nivelRespuesta.sleep - TIEMPOESFERA;
+                                nivelRespuesta.esferasVisibles = nivelRespuesta.esferasVisibles + 1;
+                            }
+                            else {
+                                if (nivelRespuesta.punteo == META02){
+                                    pintarEsfera(esferas, 3);
+                                    nivelRespuesta.sleep = nivelRespuesta.sleep - TIEMPOESFERA;
+                                    nivelRespuesta.esferasVisibles = nivelRespuesta.esferasVisibles + 1;
+                                }
+                                else {
+                                    if (nivelRespuesta.punteo == META03){
+                                        nivelRespuesta.exito = 1;
+                                        nivelRespuesta.runGame = 0;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // detecto las colisiones con el jugador
+    choqueJugador(esfera, direccion, jugador, choqueRespuesta);
+
+    // detecto las colisiones con las paredes
+    for (b = 0; b < 3; b = b + 1){
+        choqueNormal(esfera, direccion, paredes[b], choqueRespuesta);
+    }
+    // pared inferior
+    choqueNormal(esfera, direccion, paredes[3], choqueRespuesta);
+    if (choqueRespuesta.choco){
+        borrarEsfera(esfera);
+        nivelRespuesta.sleep = nivelRespuesta.sleep + TIEMPOESFERA;
+        // se elimina una esfera
+        nivelRespuesta.esferasVisibles = nivelRespuesta.esferasVisibles - 1;
+        if (nivelRespuesta.esferasVisibles == 0){
+            nivelRespuesta.exito = 0;
+            nivelRespuesta.runGame = 0;
+        }
+
+    }
+    else {
+        // vuelvo a pintar
+        pintarCuadro(esfera, 15);
+    }
+
+}
+
+
+fun pintarJugador(Cuadro jugador){    
+    pintarCuadro(jugador, 10);
+}
+fun configurarJugador(Cuadro jugador){
+    jugador.ancho = 60;
+    jugador.alto = 10;
+    jugador.x = 160 - jugador.ancho / 2;
+    jugador.y = 170;
+    jugador.visible = 1;
+}
+
+
+fun choqueJugador(Cuadro movil, Direccion direccion, Cuadro bloque, ChoqueRespuesta respuesta){
+    // detecta si 'movil' colisiona con el 'bloque'
+    // segun la direccion que tiene
+    // y cambia la direccion segun donde choca
+    Cuadro futuro;
+    futuro.ancho = movil.ancho;
+    futuro.alto = movil.alto;
+    // futuro.x = movil.x;
+    // futuro.y = movil.y;
+    futuro.x = movil.x + direccion.i;
+    futuro.y = movil.y + direccion.j;
+
+    int traslapeY1;
+    int traslapeX1;
+
+    int reboteY;
+    int reboteX;
+
+    traslapeY1 = futuro.y + futuro.alto;
+    traslapeX1 = futuro.x + futuro.ancho;
+
+    int casoy01;
+    int casoy02;
+    int casox01;
+    int casox02;
+
+    casoy01 = (bloque.y < traslapeY1) * (traslapeY1 <= (bloque.y + bloque.alto));
+    casoy02 = (bloque.y <= futuro.y) * (futuro.y < (bloque.y + bloque.alto));
+
+    casox01 = (bloque.x < traslapeX1) * (traslapeX1 <= (bloque.x + bloque.ancho));
+    casox02 = (bloque.x <= futuro.x) * (futuro.x < (bloque.x + bloque.ancho));
+
+    //-----------
+    int diferencia;
+    //-----------
+
+    if ((casoy01 + casoy02) * (casox01 + casox02)){
+        // hay colision
+        respuesta.choco = 1;
+        
+        if (casoy01 * casoy02){
+            // cayo en medio a un lado del bloque
+            direccion.i = direccion.i * -1;
+        }
+        else {
+
+            if (casox01 * casox02){
+                // cayo en medio arriba o abajo del bloque
+                // segun el punto donde cayo sobre el jugador, se calculo su nueva direccion
+
+                // direccion.j = direccion.j * -1; // rebota y contrario
+
+
+                diferencia = (movil.x + movil.ancho/2) - (bloque.x + bloque.ancho/2);
+                // el ancho del jugador es 60, el punto medio es 30, la diferencia maxima podria ser 27
+                diferencia = diferencia / 6; // ahora el maximo de diferencia es 4
+                if (diferencia == 0) {
+                    direccion.i = 0;
+                    direccion.j = -4;
+                }
+                else {    
+                    direccion.j = 4 / diferencia;
+                    if (direccion.j > 0){
+                        direccion.j = -(direccion.j);
+                    }
+                    direccion.i = diferencia;
+                }
+            }
+            else {
+                // cayo en una esquina
+                direccion.j = direccion.j * -1;
+                direccion.i = direccion.i * -1;
+            }
+        }
+
+        // movil.x = movil.x + direccion.i;
+        // movil.y = movil.y + direccion.j;
+    }
+    else {
+        respuesta.choco = 0;
+    }
+
+}
+fun choqueNormal(Cuadro movil, Direccion direccion, Cuadro bloque, ChoqueRespuesta respuesta){
+    // detecta si 'movil' colisiona con el 'bloque'
+    // segun la direccion que tiene
+    // y cambia la direccion segun donde choca
+    Cuadro futuro;
+    futuro.ancho = movil.ancho;
+    futuro.alto = movil.alto;
+    futuro.x = movil.x;
+    futuro.y = movil.y;
+    // futuro.x = movil.x + direccion.i;
+    // futuro.y = movil.y + direccion.j;
+
+    int traslapeY1;
+    int traslapeX1;
+
+    int reboteY;
+    int reboteX;
+
+    traslapeY1 = futuro.y + futuro.alto;
+    traslapeX1 = futuro.x + futuro.ancho;
+
+    int casoy01;
+    int casoy02;
+    int casox01;
+    int casox02;
+
+    casoy01 = (bloque.y < traslapeY1) * (traslapeY1 <= (bloque.y + bloque.alto));
+    casoy02 = (bloque.y <= futuro.y) * (futuro.y < (bloque.y + bloque.alto));
+
+    casox01 = (bloque.x < traslapeX1) * (traslapeX1 <= (bloque.x + bloque.ancho));
+    casox02 = (bloque.x <= futuro.x) * (futuro.x < (bloque.x + bloque.ancho));
+
+    if ((casoy01 + casoy02) * (casox01 + casox02)){
+        // hay colision
+        respuesta.choco = 1;
+        
+        if (casoy01 * casoy02){
+            // cayo en medio a un lado del bloque
+            direccion.i = direccion.i * -1;
+        }
+        else {
+
+            if (casox01 * casox02){
+                // cayo en medio arriba o abajo del bloque
+                direccion.j = direccion.j * -1;
+            }
+            else {
+                // cayo en una esquina
+                direccion.j = direccion.j * -1;
+                direccion.i = direccion.i * -1;
+            }
+        }
+
+        movil.x = movil.x + direccion.i;
+        movil.y = movil.y + direccion.j;
+    }
+    else {
+        respuesta.choco = 0;
+    }
+
+}
+
+
+fun pintarEsfera([3]Cuadro esferas, int nivel){
+    // nivel: solo valores 1, 2, 3
+    int pos;
+    pos = nivel - 1;
+    esferas[pos].visible = 1;
+    pintarCuadro(esferas[pos], 15);
+}
+fun borrarEsfera(Cuadro esfera){
+    esfera.visible = 0;
+    pintarCuadro(esfera, 0);
+}
+
+
+fun configurarEsferasDir([3]Cuadro esferas, [3]Direccion direcciones){
+    int c;
+
+    for (c = 0; c < 3; c = c + 1){
+        esferas[c].ancho = 7;
+        esferas[c].alto = 7;
+        esferas[c].x = 150;
+        esferas[c].y = 160;
+        esferas[c].visible = 0;
+    }
+
+    direcciones[0].i = 1;
+    direcciones[0].j = -4;
+
+    direcciones[1].i = -1;
+    direcciones[1].j = -4;
+
+    direcciones[2].i = -2;
+    direcciones[2].j = -3;
+
+
+}
+fun configurarEsferas([3]Cuadro esferas){
+    int c;
+
+    for (c = 0; c < 3; c = c + 1){
+        esferas[c].ancho = 7;
+        esferas[c].alto = 7;
+        esferas[c].x = 150;
+        esferas[c].y = 160;
+        esferas[c].visible = 0;
+    }
+}
+
+fun pintarBloquesNivel([60]Cuadro bloques, int nivel){
+    int cantidadBloques;
+    cantidadBloques = nivel * 10;
+    int c;
+    for (c = 0; c < 60; c = c + 1){
+        
+         if (c < cantidadBloques) {
+            bloques[c].visible = 1;
+            pintarCuadro(bloques[c], 1);
+         }
+         else {
+            bloques[c].visible = 0;
+         }
+    }
+}
+
+fun borrarBloque(Cuadro bloque){
+    bloque.visible = 0;
+    pintarCuadro(bloque, 0);
+}
+fun configurarBloques([60]Cuadro bloques){
+    // configura los bloques
+    // nivel 1: bloques 0-19
+    // nivel 2: bloques 20-39
+    // nivel 3: bloques 40-59
+    int i;
+    int j;
+    int c;
+    c = 0;
+    for (j = 0; j < 6; j = j + 1){
+        for (i = 0; i < 10; i = i + 1){
+            bloques[c].ancho = 25;
+            bloques[c].alto = 10;
+            bloques[c].x = 27 * i + 25;
+            bloques[c].y = 12 * j + 25;
+
+            c = c + 1;
+        }    
+    }
+}
+
+
+
+
+
+fun configurarPintarParedes([4]Cuadro paredes){
+    int c;
+    c = 0;
+
+    // Se configuran las dimensiones de las dos paredes
+    for (c = 0; c < 2; c = c + 1){
+        paredes[c].visible = 1;
+        paredes[c].ancho = 6;
+        paredes[c].alto = 180;
+    }
+    for (c = 2; c < 4; c = c + 1){
+        paredes[c].visible = 1;
+        paredes[c].ancho = 300;
+        paredes[c].alto = 6;
+    }
+    paredes[0].x = 4;
+    paredes[0].y = 15;
+    paredes[1].x = 310;
+    paredes[1].y = 15;
+    paredes[2].x = 10;
+    paredes[2].y = 15;
+    paredes[3].x = 10;
+    paredes[3].y = 190;
+    
+    for (c = 0; c < 4; c = c + 1){
+        pintarCuadro(paredes[c], 1);
+    }
+}
+
+fun hope(int ciclos){
+    int c;
+    for (c = 0; c < ciclos; c = c + 2){
+        c = c - 1;
+    }
+}
+
+fun sleep(){
+    // `MOV CX, 01H;0fh
+    // `MOV DX, 0H
+
+    // `MOV CX, 00H;0fh
+    // `MOV DX, 7D00H  // 32000
+
+    `MOV CX, 00H;0fh
+    `MOV DX, 7D00H
+    `MOV AH, 86H
+    `INT 15H
+}
+
+fun pintarCuadro(Cuadro c, int color){
+    paintSquare(c.x, c.y, c.ancho, c.alto, color);
+}
+
+
+
+fun paintSquare(int x, int y, int width, int height, int color){
+    int i;
+    int j;
+    for (i to < width){
+        for (j to < height){
+            setPixel(x + i, y + j, color);
+        }
+    }
+}
+
+fun setPixel(int x, int y, int color){
+    // se realiza un mapeo lexicografico para determinar la posicion
+    int pos;
+    x = x - 1;
+    y = y - 1;
+    pos = y * 320;
+    pos = pos + x;
+    setUPixel(pos, color);
+}
+
+
+fun log([10]int mensaje){
+    // el mensaje tiene que terminar en cero
+    int c;
+    c = 0;
+    while(mensaje[c]){
+        printChar(mensaje[c]);
+        c = c + 1;
+    }
+}
+fun logln([10]int texto){
+    log(texto);
+    printLine();
+}
+fun println(int number){
+    printNumber(number);
+    printLine();
+}
+
+
+fun number2String([7]int string, int number){
+    // tiene que ser un array de 6 posiciones
+    int c;
+    c = 0;
+    int print;
+    int quotient;
+    int max;
+    max = 10000; // maximo de 32k
+    print = 0;
+    if (number < 0){
+        // printChar(45);
+        string[c] = 45;
+        c = c + 1;
+        number = -number;
+    }
+    while (max >= 10){
+        quotient = number / max;
+        number = number % max;
+        if (quotient){
+            print = 1;
+        }
+        if (print){
+            // printOnePositiveDigitNumber(quotient);
+            string[c] = quotient + 48;
+            c = c + 1;
+        }
+        max = max / 10;
+    }
+    // printOnePositiveDigitNumber(number);
+    string[c] = number + 48;
+    c = c + 1;
+    string[c] = 0; // se termina el string
+}
+fun printNumber(int number){
+    int print;
+    int quotient;
+    int max;
+    max = 10000; // maximo de 32k
+    print = 0;
+    if (number < 0){
+        printChar(45);
+        number = -number;
+    }
+    while (max >= 10){
+        quotient = number / max;
+        number = number % max;
+        if (quotient){
+            print = 1;
+        }
+        if (print){
+            printOnePositiveDigitNumber(quotient);
+        }
+        max = max / 10;
+    }
+    printOnePositiveDigitNumber(number);
+}
+
+fun printOnePositiveDigitNumber(int oneDigitNumber){
+    oneDigitNumber = oneDigitNumber + 48;
+    printChar(oneDigitNumber);
+}
+
+fun textMode(){
+    `mov ax,0003h
+    `int 10h
+}
+fun clearScreen(){
+    `mov ax, 0700h  ; function 07, AL=0 means scroll whole window
+    `mov bh, 07h    ; character attribute = white on black
+    `mov cx, 0000h  ; row = 0, col = 0
+    `mov dx, 184fh  ; row = 24 (0x18), col = 79 (0x4f)
+    `int 10h        ; call BIOS video interrupt
+}
+
+
+fun stringToAsgard([1]int string){
+    // tiene que ser un string terminado en cero
+    int c;
+    c = 0;
+    while (string[c]){
+        byteToAsgard(c, string[c]);
+        c = c + 1;
+    }
+    byteToAsgard(c, 0);
+
+}
+fun intArrayToAsgard([1]int array, int elementos){
+    int c;
+    for (c = 0; c < elementos; c = c + 1){
+        wordToAsgard(c*2, array[c]);
+    }
+}
+
+
+fun closeFile(int fileHandler){
+    `MOV AH, 3Eh
+    `MOV BX, [bp+4]
+    `INT 21H
+}
+
+fun asgardToFile(int fileHandler, int bytes){
+    `MOV AH, 40H
+    `MOV BX, [bp+6]
+    `MOV CX, [bp+4] 
+    `lea dx, asgard
+    `INT 21H
+}
+
+fun wordToAsgard(int pos, int value){
+    `lea si, asgard
+    `mov cx, [bp+6] ; parametro pos
+    `add si, cx     ; se situa el puntero
+    `mov cx, [bp+4] ; parametro value
+    `mov [si], cx   ; se copia el valor (2 bytes)
+}
+
+fun byteToAsgard(int pos, int value){
+    `lea si, asgard
+    `mov cx, [bp+6] ; parametro pos
+    `add si, cx     ; se situa el puntero
+    `mov cx, [bp+4] ; parametro value
+    `mov [si], cl   ; se copia el valor (byte)
+}
+
+
+//=========================================
+
+
+fun escuchar(){
+    int key;
+    int c;
+
+    for (c = 0; c < 10; c = c + 1){
+        key = _key_;
+        println(key);
+        sleep();
+    }
+}
+
+
+fun show(int codigo, int x, int y){
+    if (codigo == '0'){
+        dcero(x, y);
+    }
+    else {
+        if (codigo == '1'){
+            duno(x, y);
+        }
+        else {
+            
+            if (codigo == '2'){
+                ddos(x, y);
+            }
+            else {
+                if (codigo == '3'){
+                    dtres(x, y);
+                }
+                else {
+                    if (codigo == '4'){
+                        dcuatro(x, y);
+                    }
+                    else {
+                        if (codigo == '5'){
+                            dcinco(x, y);
+                        }
+                        else {
+                            if (codigo == '6'){
+                                dseis(x, y);
+                            }
+                            else {
+                                if (codigo == '7'){
+                                    dsiete(x, y);
+                                }
+                                else {
+                                    if (codigo == '8'){
+                                        docho(x, y);
+                                    }
+                                    else {
+                                        if (codigo == '9'){
+                                            dnueve(x, y);
+                                        }
+                                        else {
+                                            if ((codigo == 'n')+(codigo == 'N')){
+                                                dn(x, y);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }       
+    }
+}
+
+
+fun duno(int x, int y){
+    paintSquare(x, y, 6, 8, 0);
+    setPixel(x + 2, y + 0, 15);
+    setPixel(x + 3, y + 0, 15);
+    setPixel(x + 4, y + 0, 15);
+    setPixel(x + 1, y + 1, 15);
+    setPixel(x + 2, y + 1, 15);
+    setPixel(x + 3, y + 1, 15);
+    setPixel(x + 4, y + 1, 15);
+    setPixel(x + 3, y + 2, 15);
+    setPixel(x + 4, y + 2, 15);
+    setPixel(x + 3, y + 3, 15);
+    setPixel(x + 4, y + 3, 15);
+    setPixel(x + 3, y + 4, 15);
+    setPixel(x + 4, y + 4, 15);
+    setPixel(x + 3, y + 5, 15);
+    setPixel(x + 4, y + 5, 15);
+    setPixel(x + 3, y + 6, 15);
+    setPixel(x + 4, y + 6, 15);
+    setPixel(x + 1, y + 7, 15);
+    setPixel(x + 2, y + 7, 15);
+    setPixel(x + 3, y + 7, 15);
+    setPixel(x + 4, y + 7, 15);
+    setPixel(x + 5, y + 7, 15);
+}
+
+fun ddos(int x, int y){
+    paintSquare(x, y, 6, 8, 0);
+    setPixel(x + 1, y + 0, 15);
+    setPixel(x + 2, y + 0, 15);
+    setPixel(x + 3, y + 0, 15);
+    setPixel(x + 4, y + 0, 15);
+    setPixel(x + 5, y + 0, 15);
+    setPixel(x + 1, y + 1, 15);
+    setPixel(x + 5, y + 1, 15);
+    setPixel(x + 5, y + 2, 15);
+    setPixel(x + 5, y + 3, 15);
+    setPixel(x + 1, y + 4, 15);
+    setPixel(x + 2, y + 4, 15);
+    setPixel(x + 3, y + 4, 15);
+    setPixel(x + 4, y + 4, 15);
+    setPixel(x + 5, y + 4, 15);
+    setPixel(x + 1, y + 5, 15);
+    setPixel(x + 1, y + 6, 15);
+    setPixel(x + 1, y + 7, 15);
+    setPixel(x + 2, y + 7, 15);
+    setPixel(x + 3, y + 7, 15);
+    setPixel(x + 4, y + 7, 15);
+    setPixel(x + 5, y + 7, 15);
+}
+
+fun dtres(int x, int y){ 
+    paintSquare(x, y, 6, 8, 0);
+    setPixel(x + 1, y + 0, 15);
+    setPixel(x + 2, y + 0, 15);
+    setPixel(x + 3, y + 0, 15);
+    setPixel(x + 4, y + 0, 15);
+    setPixel(x + 5, y + 0, 15);
+    setPixel(x + 5, y + 1, 15);
+    setPixel(x + 5, y + 2, 15);
+    setPixel(x + 3, y + 3, 15);
+    setPixel(x + 4, y + 3, 15);
+    setPixel(x + 5, y + 3, 15);
+    setPixel(x + 5, y + 4, 15);
+    setPixel(x + 5, y + 5, 15);
+    setPixel(x + 5, y + 6, 15);
+    setPixel(x + 1, y + 7, 15);
+    setPixel(x + 2, y + 7, 15);
+    setPixel(x + 3, y + 7, 15);
+    setPixel(x + 4, y + 7, 15);
+    setPixel(x + 5, y + 7, 15);
+}
+
+fun dcuatro(int x, int y){ 
+    paintSquare(x, y, 6, 8, 0);
+    setPixel(x + 1, y + 0, 15);
+    setPixel(x + 5, y + 0, 15);
+    setPixel(x + 1, y + 1, 15);
+    setPixel(x + 5, y + 1, 15);
+    setPixel(x + 1, y + 2, 15);
+    setPixel(x + 5, y + 2, 15);
+    setPixel(x + 1, y + 3, 15);
+    setPixel(x + 2, y + 3, 15);
+    setPixel(x + 3, y + 3, 15);
+    setPixel(x + 4, y + 3, 15);
+    setPixel(x + 5, y + 3, 15);
+    setPixel(x + 5, y + 4, 15);
+    setPixel(x + 5, y + 5, 15);
+    setPixel(x + 5, y + 6, 15);
+    setPixel(x + 5, y + 7, 15);
+}
+
+fun dcinco(int x, int y){ 
+    paintSquare(x, y, 6, 8, 0);
+    setPixel(x + 1, y + 0, 15);
+    setPixel(x + 2, y + 0, 15);
+    setPixel(x + 3, y + 0, 15);
+    setPixel(x + 4, y + 0, 15);
+    setPixel(x + 5, y + 0, 15);
+    setPixel(x + 1, y + 1, 15);
+    setPixel(x + 1, y + 2, 15);
+    setPixel(x + 1, y + 3, 15);
+    setPixel(x + 2, y + 3, 15);
+    setPixel(x + 3, y + 3, 15);
+    setPixel(x + 4, y + 3, 15);
+    setPixel(x + 5, y + 3, 15);
+    setPixel(x + 5, y + 4, 15);
+    setPixel(x + 5, y + 5, 15);
+    setPixel(x + 5, y + 6, 15);
+    setPixel(x + 1, y + 7, 15);
+    setPixel(x + 2, y + 7, 15);
+    setPixel(x + 3, y + 7, 15);
+    setPixel(x + 4, y + 7, 15);
+    setPixel(x + 5, y + 7, 15);
+}
+
+fun dseis(int x, int y){ 
+    paintSquare(x, y, 6, 8, 0);
+    setPixel(x + 1, y + 0, 15);
+    setPixel(x + 2, y + 0, 15);
+    setPixel(x + 3, y + 0, 15);
+    setPixel(x + 4, y + 0, 15);
+    setPixel(x + 5, y + 0, 15);
+    setPixel(x + 1, y + 1, 15);
+    setPixel(x + 1, y + 2, 15);
+    setPixel(x + 1, y + 3, 15);
+    setPixel(x + 2, y + 3, 15);
+    setPixel(x + 3, y + 3, 15);
+    setPixel(x + 4, y + 3, 15);
+    setPixel(x + 5, y + 3, 15);
+    setPixel(x + 1, y + 4, 15);
+    setPixel(x + 5, y + 4, 15);
+    setPixel(x + 1, y + 5, 15);
+    setPixel(x + 5, y + 5, 15);
+    setPixel(x + 1, y + 6, 15);
+    setPixel(x + 5, y + 6, 15);
+    setPixel(x + 1, y + 7, 15);
+    setPixel(x + 2, y + 7, 15);
+    setPixel(x + 3, y + 7, 15);
+    setPixel(x + 4, y + 7, 15);
+    setPixel(x + 5, y + 7, 15);
+}
+
+fun dsiete(int x, int y){ 
+    paintSquare(x, y, 6, 8, 0);
+    setPixel(x + 1, y + 0, 15);
+    setPixel(x + 2, y + 0, 15);
+    setPixel(x + 3, y + 0, 15);
+    setPixel(x + 4, y + 0, 15);
+    setPixel(x + 5, y + 0, 15);
+    setPixel(x + 5, y + 1, 15);
+    setPixel(x + 5, y + 2, 15);
+    setPixel(x + 2, y + 3, 15);
+    setPixel(x + 3, y + 3, 15);
+    setPixel(x + 4, y + 3, 15);
+    setPixel(x + 5, y + 3, 15);
+    setPixel(x + 5, y + 4, 15);
+    setPixel(x + 5, y + 5, 15);
+    setPixel(x + 5, y + 6, 15);
+    setPixel(x + 5, y + 7, 15);
+}
+
+fun docho(int x, int y){ 
+    paintSquare(x, y, 6, 8, 0);
+    setPixel(x + 1, y + 0, 15);
+    setPixel(x + 2, y + 0, 15);
+    setPixel(x + 3, y + 0, 15);
+    setPixel(x + 4, y + 0, 15);
+    setPixel(x + 5, y + 0, 15);
+    setPixel(x + 1, y + 1, 15);
+    setPixel(x + 5, y + 1, 15);
+    setPixel(x + 1, y + 2, 15);
+    setPixel(x + 5, y + 2, 15);
+    setPixel(x + 1, y + 3, 15);
+    setPixel(x + 2, y + 3, 15);
+    setPixel(x + 3, y + 3, 15);
+    setPixel(x + 4, y + 3, 15);
+    setPixel(x + 5, y + 3, 15);
+    setPixel(x + 1, y + 4, 15);
+    setPixel(x + 5, y + 4, 15);
+    setPixel(x + 1, y + 5, 15);
+    setPixel(x + 5, y + 5, 15);
+    setPixel(x + 1, y + 6, 15);
+    setPixel(x + 5, y + 6, 15);
+    setPixel(x + 1, y + 7, 15);
+    setPixel(x + 2, y + 7, 15);
+    setPixel(x + 3, y + 7, 15);
+    setPixel(x + 4, y + 7, 15);
+    setPixel(x + 5, y + 7, 15);
+}
+
+
+fun dnueve(int x, int y){ 
+    paintSquare(x, y, 6, 8, 0);
+    setPixel(x + 1, y + 0, 15);
+    setPixel(x + 2, y + 0, 15);
+    setPixel(x + 3, y + 0, 15);
+    setPixel(x + 4, y + 0, 15);
+    setPixel(x + 5, y + 0, 15);
+    setPixel(x + 1, y + 1, 15);
+    setPixel(x + 5, y + 1, 15);
+    setPixel(x + 1, y + 2, 15);
+    setPixel(x + 5, y + 2, 15);
+    setPixel(x + 1, y + 3, 15);
+    setPixel(x + 2, y + 3, 15);
+    setPixel(x + 3, y + 3, 15);
+    setPixel(x + 4, y + 3, 15);
+    setPixel(x + 5, y + 3, 15);
+    setPixel(x + 5, y + 4, 15);
+    setPixel(x + 5, y + 5, 15);
+    setPixel(x + 5, y + 6, 15);
+    setPixel(x + 1, y + 7, 15);
+    setPixel(x + 2, y + 7, 15);
+    setPixel(x + 3, y + 7, 15);
+    setPixel(x + 4, y + 7, 15);
+    setPixel(x + 5, y + 7, 15);
+}
+
+
+fun dcero(int x, int y){ 
+    paintSquare(x, y, 6, 8, 0);
+    setPixel(x + 1, y + 0, 15);
+    setPixel(x + 2, y + 0, 15);
+    setPixel(x + 3, y + 0, 15);
+    setPixel(x + 4, y + 0, 15);
+    setPixel(x + 5, y + 0, 15);
+    setPixel(x + 1, y + 1, 15);
+    setPixel(x + 5, y + 1, 15);
+    setPixel(x + 1, y + 2, 15);
+    setPixel(x + 5, y + 2, 15);
+    setPixel(x + 1, y + 3, 15);
+    setPixel(x + 5, y + 3, 15);
+    setPixel(x + 1, y + 4, 15);
+    setPixel(x + 5, y + 4, 15);
+    setPixel(x + 1, y + 5, 15);
+    setPixel(x + 5, y + 5, 15);
+    setPixel(x + 1, y + 6, 15);
+    setPixel(x + 5, y + 6, 15);
+    setPixel(x + 1, y + 7, 15);
+    setPixel(x + 2, y + 7, 15);
+    setPixel(x + 3, y + 7, 15);
+    setPixel(x + 4, y + 7, 15);
+    setPixel(x + 5, y + 7, 15);
+}
+
+fun dn(int x, int y){ 
+    paintSquare(x, y, 6, 8, 0);
+    setPixel(x + 1, y + 0, 15);
+    setPixel(x + 2, y + 0, 15);
+    setPixel(x + 5, y + 0, 15);
+    setPixel(x + 1, y + 1, 15);
+    setPixel(x + 2, y + 1, 15);
+    setPixel(x + 5, y + 1, 15);
+    setPixel(x + 1, y + 2, 15);
+    setPixel(x + 2, y + 2, 15);
+    setPixel(x + 3, y + 2, 15);
+    setPixel(x + 5, y + 2, 15);
+    setPixel(x + 1, y + 3, 15);
+    setPixel(x + 3, y + 3, 15);
+    setPixel(x + 5, y + 3, 15);
+    setPixel(x + 1, y + 4, 15);
+    setPixel(x + 3, y + 4, 15);
+    setPixel(x + 5, y + 4, 15);
+    setPixel(x + 1, y + 5, 15);
+    setPixel(x + 4, y + 5, 15);
+    setPixel(x + 5, y + 5, 15);
+    setPixel(x + 1, y + 6, 15);
+    setPixel(x + 4, y + 6, 15);
+    setPixel(x + 5, y + 6, 15);
+    setPixel(x + 1, y + 7, 15);
+    setPixel(x + 5, y + 7, 15);
+}
